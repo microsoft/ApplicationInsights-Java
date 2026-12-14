@@ -18,12 +18,13 @@ import com.microsoft.applicationinsights.agent.internal.configuration.Configurat
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.trace.Span;
-import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.logs.data.LogRecordData;
 import io.opentelemetry.sdk.logs.export.LogRecordExporter;
 import io.opentelemetry.sdk.testing.logs.TestLogRecordData;
 import io.opentelemetry.sdk.trace.ReadableSpan;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.data.SpanData;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -329,10 +330,13 @@ class LogExporterWithAttributeProcessorTest {
         TestLogRecordData.builder().setBody("my log").setAttributes(attributes).build();
 
     // set up span
+    // (since OpenTelemetry SDK 1.67.0, a tracer provider without span processors returns a no-op
+    // tracer)
     Span span =
-        OpenTelemetrySdk.builder()
+        SdkTracerProvider.builder()
+            .addSpanProcessor(SimpleSpanProcessor.create(SpanExporter.composite()))
             .build()
-            .getTracer("test")
+            .get("test")
             .spanBuilder("my span")
             .setAttribute("one", "1")
             .setAttribute("two", 2L)
