@@ -18,9 +18,10 @@ import com.microsoft.applicationinsights.agent.internal.configuration.Configurat
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.Tracer;
-import io.opentelemetry.sdk.OpenTelemetrySdk;
 import io.opentelemetry.sdk.trace.ReadableSpan;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
 import io.opentelemetry.sdk.trace.data.SpanData;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import io.opentelemetry.sdk.trace.export.SpanExporter;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,7 +30,13 @@ import org.junit.jupiter.api.Test;
 
 class SpanExporterWithAttributeProcessorTest {
 
-  private final Tracer tracer = OpenTelemetrySdk.builder().build().getTracer("test");
+  // since OpenTelemetry SDK 1.67.0, a tracer provider without span processors returns a no-op
+  // tracer
+  private final Tracer tracer =
+      SdkTracerProvider.builder()
+          .addSpanProcessor(SimpleSpanProcessor.create(SpanExporter.composite()))
+          .build()
+          .get("test");
 
   @Test
   void noActionTest() {
