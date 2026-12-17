@@ -10,6 +10,9 @@ import io.opentelemetry.api.metrics.DoubleCounter;
 import io.opentelemetry.api.metrics.DoubleHistogram;
 import io.opentelemetry.api.metrics.LongCounter;
 import io.opentelemetry.api.metrics.LongHistogram;
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanKind;
+import io.opentelemetry.context.Context;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -46,6 +49,12 @@ public class TestController {
           .setUnit("ms")
           .build();
 
+  private final DoubleHistogram dependencyDuration =
+      GlobalOpenTelemetry.getMeter("manual-dependency")
+          .histogramBuilder("http.client.request.duration")
+          .setUnit("s")
+          .build();
+
   public TestController() {
     GlobalOpenTelemetry.get()
         .getMeter("trackDoubleGaugeMetric")
@@ -67,6 +76,28 @@ public class TestController {
 
   @GetMapping("/")
   public String root() {
+    return "OK";
+  }
+
+  @GetMapping("/recordDependencyDuration")
+  public String recordDependencyDuration() {
+    Span span =
+        GlobalOpenTelemetry.getTracer("manual-dependency")
+            .spanBuilder("manual dependency")
+            .setSpanKind(SpanKind.CLIENT)
+            .startSpan();
+    try {
+      dependencyDuration.record(
+          0.125,
+          Attributes.of(
+              AttributeKey.longKey("http.response.status_code"),
+              200L,
+              AttributeKey.stringKey("server.address"),
+              "manual-dependency.test"),
+          Context.current().with(span));
+    } finally {
+      span.end();
+    }
     return "OK";
   }
 
