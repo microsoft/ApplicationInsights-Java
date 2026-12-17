@@ -10,6 +10,7 @@
   the recording context for enrichment and span marking, not the context at bind time.
   OTLP overflow exemplars for standard duration metrics can now include the internal connection
   string, role name, and synthetic attributes that were previously only added to metric points.
+  ([#4910](https://github.com/microsoft/ApplicationInsights-Java/pull/4910))
 
 ### Bug fixes
 
