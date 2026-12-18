@@ -8,8 +8,11 @@
 * Preserve standard metric enrichment and span marking through the agent's OpenTelemetry metrics
   API after removal of the SDK's internal attribute processor. Bound duration histograms now use
   the recording context for enrichment and span marking, not the context at bind time.
-  OTLP overflow exemplars for standard duration metrics can now include the internal connection
-  string, role name, and synthetic attributes that were previously only added to metric points.
+  Overflow exemplars for standard duration metrics can now include the internal connection string,
+  role name, and synthetic attributes. This is not specific to OTLP: any reader that collects these
+  exemplars can receive the attributes, and exporters that include exemplars can emit them. The
+  Azure Monitor ingestion payload does not include exemplars. Additional matching Views that do not
+  filter out these attributes can also receive them on ordinary metric points, without overflow.
   ([#4910](https://github.com/microsoft/ApplicationInsights-Java/pull/4910))
 
 ### Bug fixes
