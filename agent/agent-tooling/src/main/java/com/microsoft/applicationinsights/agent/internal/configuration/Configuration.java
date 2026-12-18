@@ -9,6 +9,7 @@ import static java.util.concurrent.TimeUnit.MINUTES;
 
 import com.azure.monitor.opentelemetry.autoconfigure.implementation.utils.PropertyHelper;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.microsoft.applicationinsights.agent.internal.common.FriendlyException;
 import com.microsoft.applicationinsights.agent.internal.diagnostics.DiagnosticsHelper;
@@ -1544,6 +1545,9 @@ public class Configuration {
     // Whether to register a JMX MBean that allows triggering profiles via JMX tools.
     public boolean enableProfilerControlMBean = false;
 
+    // JFR configuration used by the always-on continuous profiling recording.
+    public String continuousProfilingSettings = "minimal-diagnosis-cpu-profile.jfc";
+
     // When enabled, the profiler keeps a single JFR recording running continuously using a
     // circular buffer (bounded by continuousProfilingMaxAgeSeconds) instead of starting a new
     // timed recording for each trigger. When a profile is requested, the current contents of the
@@ -1590,6 +1594,10 @@ public class Configuration {
     @Deprecated public String clientSecret;
     @Deprecated public String authorityHost;
 
+    // set when configured using APPLICATIONINSIGHTS_AUTHENTICATION_STRING, which replaces the
+    // "authentication" json configuration
+    @JsonIgnore public boolean fromAuthenticationStringEnvVar;
+
     public void validate() {
       if (!enabled) {
         return;
@@ -1619,7 +1627,9 @@ public class Configuration {
         if (isEmpty(tenantId)) {
           throw new FriendlyException(
               "AAD Authentication configuration of type Client Secret Identity is missing \"tenantId\".",
-              "Please provide a valid \"tenantId\" under the \"authentication\" configuration. "
+              (fromAuthenticationStringEnvVar
+                      ? "Please add \"TenantId={TENANT_ID}\" to the APPLICATIONINSIGHTS_AUTHENTICATION_STRING environment variable. "
+                      : "Please provide a valid \"tenantId\" under the \"authentication\" configuration. ")
                   + "Learn more about authentication configuration here: https://docs.microsoft.com/en-us/azure/azure-monitor/app/java-standalone-config#authentication");
         }
 
@@ -1639,6 +1649,8 @@ public class Configuration {
     SAMI, // APPLICATIONINSIGHTS_AUTHENTICATION_STRING=Authorization=AAD,
     @Deprecated
     VSCODE,
+    // APPLICATIONINSIGHTS_AUTHENTICATION_STRING=Authorization=AAD;ClientId={CLIENT_ID};
+    // ClientSecret={CLIENT_SECRET};TenantId={TENANT_ID}[;AuthorityHost={AUTHORITY_HOST}]
     @Deprecated
     CLIENTSECRET
   }

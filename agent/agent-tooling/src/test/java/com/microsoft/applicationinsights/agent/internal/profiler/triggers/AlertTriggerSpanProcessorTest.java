@@ -16,6 +16,8 @@ import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.sdk.trace.ReadableSpan;
 import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
+import io.opentelemetry.sdk.trace.export.SpanExporter;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
@@ -83,7 +85,10 @@ public class AlertTriggerSpanProcessorTest {
     Instant end = Instant.now();
     Instant start = end.minusMillis(durationMillis);
     Span span =
+        // since OpenTelemetry SDK 1.67.0, a tracer provider without span processors returns a
+        // no-op tracer
         SdkTracerProvider.builder()
+            .addSpanProcessor(SimpleSpanProcessor.create(SpanExporter.composite()))
             .build()
             .get("test")
             .spanBuilder(fooBar)

@@ -2,7 +2,7 @@ import org.apache.tools.ant.taskdefs.condition.Os
 
 pluginManagement {
   plugins {
-    id("com.github.jk1.dependency-license-report") version "3.1.5"
+    id("com.github.jk1.dependency-license-report") version "3.1.6"
     id("me.champeau.jmh") version "0.7.4"
   }
 }
@@ -101,6 +101,7 @@ hideFromDependabot(":smoke-tests:apps:Jedis")
 hideFromDependabot(":smoke-tests:apps:JettyNativeHandler")
 hideFromDependabot(":smoke-tests:apps:JMS")
 hideFromDependabot(":smoke-tests:apps:Kafka")
+hideFromDependabot(":smoke-tests:apps:KafkaStreams")
 hideFromDependabot(":smoke-tests:apps:Lettuce")
 hideFromDependabot(":smoke-tests:apps:LiveMetrics")
 hideFromDependabot(":smoke-tests:apps:Log4j1")
