@@ -19,12 +19,17 @@ import static com.azure.monitor.opentelemetry.autoconfigure.implementation.preag
 import static io.opentelemetry.sdk.testing.assertj.OpenTelemetryAssertions.assertThat;
 import static io.opentelemetry.sdk.testing.assertj.OpenTelemetryAssertions.equalTo;
 
+import com.azure.monitor.opentelemetry.autoconfigure.implementation.AiSemanticAttributes;
 import com.azure.monitor.opentelemetry.autoconfigure.implementation.MetricDataMapper;
 import com.azure.monitor.opentelemetry.autoconfigure.implementation.builders.MetricTelemetryBuilder;
 import com.azure.monitor.opentelemetry.autoconfigure.implementation.models.MetricsData;
 import com.azure.monitor.opentelemetry.autoconfigure.implementation.models.TelemetryItem;
+import com.microsoft.applicationinsights.agent.internal.init.AiContextKeys;
+import com.microsoft.applicationinsights.agent.internal.preagg.StandardMetricsOpenTelemetry;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.incubator.metrics.ExtendedLongHistogram;
+import io.opentelemetry.api.metrics.MeterProvider;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.SpanContext;
 import io.opentelemetry.api.trace.TraceFlags;
@@ -37,10 +42,13 @@ import io.opentelemetry.instrumentation.api.semconv.http.HttpServerMetrics;
 import io.opentelemetry.sdk.metrics.SdkMeterProvider;
 import io.opentelemetry.sdk.metrics.SdkMeterProviderBuilder;
 import io.opentelemetry.sdk.metrics.data.MetricData;
-import io.opentelemetry.sdk.metrics.internal.view.AiViewRegistry;
 import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader;
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
+import io.opentelemetry.sdk.trace.SdkTracerProvider;
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import io.opentelemetry.semconv.HttpAttributes;
 import io.opentelemetry.semconv.ServerAttributes;
+import io.opentelemetry.semconv.UserAgentAttributes;
 import io.opentelemetry.semconv.incubating.RpcIncubatingAttributes;
 import java.util.Collection;
 import java.util.Comparator;
@@ -54,14 +62,98 @@ import org.junit.jupiter.api.Test;
 public class PreAggregatedMetricsTest {
 
   private InMemoryMetricReader metricReader;
-  private SdkMeterProvider meterProvider;
+  private MeterProvider meterProvider;
 
   @BeforeEach
   void setup() {
     metricReader = InMemoryMetricReader.create();
     SdkMeterProviderBuilder builder = SdkMeterProvider.builder();
-    AiViewRegistry.registerViews(builder);
-    meterProvider = builder.registerMetricReader(metricReader).build();
+    StandardMetricsOpenTelemetry.enable(builder);
+    meterProvider =
+        StandardMetricsOpenTelemetry.wrap(builder.registerMetricReader(metricReader).build());
+  }
+
+  @Test
+  void marksOnlySpansWithAcceptedDurationMeasurements() {
+    InMemorySpanExporter spans = InMemorySpanExporter.create();
+    try (SdkTracerProvider tracerProvider =
+            SdkTracerProvider.builder()
+                .addSpanProcessor(SimpleSpanProcessor.create(spans))
+                .build();
+        SdkMeterProvider disabledProvider = SdkMeterProvider.builder().build()) {
+      Span measured = tracerProvider.get("test").spanBuilder("measured").startSpan();
+      Span notMeasured = tracerProvider.get("test").spanBuilder("not measured").startSpan();
+      Context measuredContext = Context.root().with(measured);
+      Context notMeasuredContext = Context.root().with(notMeasured);
+      meterProvider
+          .get("test")
+          .histogramBuilder("http.client.request.duration")
+          .build()
+          .record(1.0, Attributes.empty(), measuredContext);
+      meterProvider
+          .get("test")
+          .histogramBuilder("http.client.request.duration")
+          .build()
+          .record(Double.NaN, Attributes.empty(), notMeasuredContext);
+      meterProvider
+          .get("test")
+          .histogramBuilder("rpc.client.call.duration")
+          .build()
+          .record(1.0, Attributes.empty(), notMeasuredContext);
+      StandardMetricsOpenTelemetry.wrap(disabledProvider)
+          .get("test")
+          .histogramBuilder("http.client.request.duration")
+          .build()
+          .record(1.0, Attributes.empty(), notMeasuredContext);
+      measured.end();
+      notMeasured.end();
+
+      assertThat(spans.getFinishedSpanItems())
+          .satisfiesExactly(
+              span ->
+                  assertThat(span.getAttributes().get(AiSemanticAttributes.IS_PRE_AGGREGATED))
+                      .isTrue(),
+              span ->
+                  assertThat(span.getAttributes().get(AiSemanticAttributes.IS_PRE_AGGREGATED))
+                      .isNull());
+    }
+  }
+
+  @Test
+  void enrichesBoundDurationMeasurementsWithRecordingContext() {
+    ExtendedLongHistogram histogram =
+        (ExtendedLongHistogram)
+            meterProvider
+                .get("test")
+                .histogramBuilder("http.server.request.duration")
+                .ofLongs()
+                .build();
+    histogram
+        .bind(
+            Attributes.builder()
+                .put(HttpAttributes.HTTP_RESPONSE_STATUS_CODE, 200)
+                .put(UserAgentAttributes.USER_AGENT_ORIGINAL, "AlwaysOn")
+                .put("unrelated", "discarded")
+                .build())
+        .record(
+            1,
+            Context.root()
+                .with(AiContextKeys.CONNECTION_STRING, "override")
+                .with(AiContextKeys.ROLE_NAME, "role"));
+
+    assertThat(metricReader.collectAllMetrics())
+        .satisfiesExactly(metric -> {
+          assertThat(metric.getData().getPoints())
+              .satisfiesExactly(point ->
+                  assertThat(point.getAttributes())
+                      .isEqualTo(
+                          Attributes.builder()
+                              .put(HttpAttributes.HTTP_RESPONSE_STATUS_CODE, 200)
+                              .put(AiSemanticAttributes.IS_SYNTHETIC, true)
+                              .put(AiSemanticAttributes.INTERNAL_CONNECTION_STRING, "override")
+                              .put(AiSemanticAttributes.INTERNAL_ROLE_NAME, "role")
+                              .build()));
+        });
   }
 
   @SuppressWarnings("SystemOut") // legitimate use of System.out for logging/output
