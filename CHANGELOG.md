@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## Version 3.7.11 GA (12/17/2026)
+
+### Enhancements
+
+* Update to OpenTelemetry Java Instrumentation 2.34.0
+  ([#4871](https://github.com/microsoft/ApplicationInsights-Java/pull/4871),
+  [#4888](https://github.com/microsoft/ApplicationInsights-Java/pull/4888))
+* Upgrade AutoConfigure package from 1.7.0 to 1.8.0
+  ([#4868](https://github.com/microsoft/ApplicationInsights-Java/pull/4868))
 * Add Java agent support for ServiceProfiler targeted collection plans by cloud role or
   role-qualified instance
 * Add `continuousProfilingSettings` to configure the JFC used by continuous profiling
