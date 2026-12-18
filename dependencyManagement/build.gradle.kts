@@ -9,10 +9,10 @@ rootProject.extra["versions"] = dependencyVersions
 
 val otelSdkVersion = "1.68.0"
 val otelSdkAlphaVersion = "1.68.0-alpha"
-val otelInstrumentationAlphaVersion = "2.33.1-alpha"
-val otelInstrumentationVersion = "2.33.1"
+val otelInstrumentationAlphaVersion = "2.34.0-alpha"
+val otelInstrumentationVersion = "2.34.0"
 val otelContribVersion = "1.56.0"
-val otelContribAlphaVersion = "1.62.1-alpha"
+val otelContribAlphaVersion = "1.63.0-alpha"
 
 rootProject.extra["otelInstrumentationVersion"] = otelInstrumentationVersion
 rootProject.extra["otelInstrumentationAlphaVersion"] = otelInstrumentationAlphaVersion
