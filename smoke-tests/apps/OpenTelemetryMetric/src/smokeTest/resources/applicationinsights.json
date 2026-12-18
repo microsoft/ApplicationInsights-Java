@@ -6,6 +6,14 @@
   "sampling": {
     "percentage": 100
   },
+  "preview": {
+    "roleNameOverrides": [
+      {
+        "httpPathPrefix": "/OpenTelemetryMetric/recordDependencyDuration",
+        "roleName": "manual-dependency-role"
+      }
+    ]
+  },
   "customDimensions": {
     "tag1": "abc",
     "tag2": "def",

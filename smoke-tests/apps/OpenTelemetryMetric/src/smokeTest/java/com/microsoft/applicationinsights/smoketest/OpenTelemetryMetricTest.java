@@ -21,6 +21,7 @@ import com.microsoft.applicationinsights.smoketest.schemav2.Data;
 import com.microsoft.applicationinsights.smoketest.schemav2.DataPoint;
 import com.microsoft.applicationinsights.smoketest.schemav2.Envelope;
 import com.microsoft.applicationinsights.smoketest.schemav2.MetricData;
+import com.microsoft.applicationinsights.smoketest.schemav2.RemoteDependencyData;
 import com.microsoft.applicationinsights.smoketest.schemav2.RequestData;
 import java.util.Comparator;
 import java.util.List;
@@ -67,6 +68,31 @@ abstract class OpenTelemetryMetricTest {
   @TargetUri("/trackLongHistogramMetric")
   void trackLongHistogramMetric() throws Exception {
     validateHistogramMetric("trackLongHistogramMetric");
+  }
+
+  @Test
+  @TargetUri("/recordDependencyDuration")
+  void preAggregatesDurationRecordedThroughApplicationApi() throws Exception {
+    Envelope spanEnvelope = testing.mockedIngestion.waitForItems("RemoteDependencyData", 1).get(0);
+    RemoteDependencyData span =
+        (RemoteDependencyData) ((Data<?>) spanEnvelope.getData()).getBaseData();
+    assertThat(span.getName()).isEqualTo("manual dependency");
+    assertThat(span.getProperties()).containsEntry("_MS.ProcessedByMetricExtractors", "True");
+    assertThat(spanEnvelope.getTags()).containsEntry("ai.cloud.role", "manual-dependency-role");
+
+    Envelope metricEnvelope =
+        testing.mockedIngestion.waitForStandardMetricItems("dependencies/duration", 1).get(0);
+    MetricData metric = (MetricData) ((Data<?>) metricEnvelope.getData()).getBaseData();
+    assertThat(metricEnvelope.getTags()).containsEntry("ai.cloud.role", "manual-dependency-role");
+    assertThat(metric.getProperties())
+        .containsEntry("dependency/target", "manual-dependency.test")
+        .containsEntry("dependency/resultCode", "200");
+    assertThat(metric.getMetrics())
+        .singleElement()
+        .satisfies(point -> {
+          assertThat(point.getCount()).isEqualTo(1);
+          assertThat(point.getValue()).isEqualTo(125.0);
+        });
   }
 
   private void validateHistogramMetric(String name) throws Exception {
