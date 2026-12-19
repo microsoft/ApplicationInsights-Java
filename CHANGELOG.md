@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+* Support `dependency/inproc` sampling overrides for internal dependency spans.
+  Place the rule before a general `dependency` rule to match internal spans first.
+  Filtering out intermediate spans can leave gaps in traces.
+  ([#4016](https://github.com/microsoft/ApplicationInsights-Java/issues/4016))
+
 ## Version 3.7.11 GA (12/17/2026)
 
 ### Enhancements
