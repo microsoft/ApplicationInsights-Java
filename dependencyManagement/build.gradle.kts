@@ -7,8 +7,8 @@ data class DependencySet(val group: String, val version: String, val modules: Li
 val dependencyVersions = hashMapOf<String, String>()
 rootProject.extra["versions"] = dependencyVersions
 
-val otelSdkVersion = "1.68.0"
-val otelSdkAlphaVersion = "1.68.0-alpha"
+val otelSdkVersion = "1.69.1"
+val otelSdkAlphaVersion = "1.69.1-alpha"
 val otelInstrumentationAlphaVersion = "2.34.0-alpha"
 val otelInstrumentationVersion = "2.34.0"
 val otelContribVersion = "1.56.0"
