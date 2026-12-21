@@ -31,7 +31,7 @@ dependencies {
   runtimeOnly 'com.github.ben-manes.caffeine:caffeine'
   runtimeOnly 'com.h2database:h2'
   testImplementation 'org.springframework.boot:spring-boot-starter-test'
-  testImplementation 'org.quickperf:quick-perf-junit5:1.1.0'
+  testImplementation 'org.quickperf:quick-perf-junit5:1.2.0'
   testImplementation('org.junit.jupiter:junit-jupiter:6.1.3')
 }
 
