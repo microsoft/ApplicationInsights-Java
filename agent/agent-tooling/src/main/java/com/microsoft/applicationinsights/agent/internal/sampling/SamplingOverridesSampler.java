@@ -41,10 +41,10 @@ class SamplingOverridesSampler implements Sampler {
     SpanContext parentSpanContext = Span.fromContext(parentContext).getSpanContext();
     boolean isRequest = RequestChecker.isRequest(spanKind, parentSpanContext, attributes::get);
 
-    SamplingOverrides samplingOverrides =
-        isRequest ? requestSamplingOverrides : dependencySamplingOverrides;
-
-    Sampler override = samplingOverrides.getOverride(attributes);
+    Sampler override =
+        isRequest
+            ? requestSamplingOverrides.getOverride(attributes)
+            : dependencySamplingOverrides.getOverride(attributes, spanKind == SpanKind.INTERNAL);
     if (override != null) {
       return override.shouldSample(parentContext, traceId, name, spanKind, attributes, parentLinks);
     }

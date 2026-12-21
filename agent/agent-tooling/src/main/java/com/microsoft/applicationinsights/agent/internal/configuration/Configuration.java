@@ -97,6 +97,8 @@ public class Configuration {
     REQUEST,
     @JsonProperty("dependency")
     DEPENDENCY,
+    @JsonProperty("dependency/inproc")
+    DEPENDENCY_INPROC,
     @JsonProperty("trace")
     TRACE,
     @JsonProperty("exception")
@@ -681,6 +683,7 @@ public class Configuration {
 
     public boolean isForDependencyTelemetry() {
       return telemetryType == SamplingTelemetryType.DEPENDENCY
+          || telemetryType == SamplingTelemetryType.DEPENDENCY_INPROC
           // this part is for backwards compatibility:
           || (telemetryType == null && spanKind != SpanKind.SERVER);
     }
