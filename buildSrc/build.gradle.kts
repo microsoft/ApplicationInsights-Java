@@ -36,7 +36,7 @@ dependencies {
 
   implementation("org.owasp:dependency-check-gradle:13.1.0")
 
-  implementation("io.opentelemetry.instrumentation:gradle-plugins:2.33.1-alpha")
+  implementation("io.opentelemetry.instrumentation:gradle-plugins:2.34.0-alpha")
 
   implementation("net.ltgt.gradle:gradle-errorprone-plugin:5.2.0")
   implementation("net.ltgt.gradle:gradle-nullaway-plugin:3.3.0")
