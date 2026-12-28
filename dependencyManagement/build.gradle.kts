@@ -68,7 +68,7 @@ val DEPENDENCIES = listOf(
   "com.google.code.gson:gson:2.15.0",
   "com.azure:azure-core-test:1.26.2", // this is not included in azure-sdk-bom
   "org.assertj:assertj-core:3.27.7",
-  "org.awaitility:awaitility:4.4.0",
+  "org.awaitility:awaitility:4.4.1",
   "io.opentelemetry.contrib:opentelemetry-jfr-connection:${otelContribAlphaVersion}",
   "io.opentelemetry.contrib:opentelemetry-runtime-attach-core:${otelContribAlphaVersion}",
   "com.google.code.findbugs:jsr305:3.0.2",

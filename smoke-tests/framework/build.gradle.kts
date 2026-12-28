@@ -24,7 +24,7 @@ dependencies {
   // this is exposed in SmokeTestExtension API
   api("org.testcontainers:testcontainers:2.0.5")
 
-  implementation("org.awaitility:awaitility:4.4.0")
+  implementation("org.awaitility:awaitility:4.4.1")
 
   implementation("ch.qos.logback:logback-classic")
 
