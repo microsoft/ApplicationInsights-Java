@@ -7,6 +7,7 @@ import com.azure.monitor.opentelemetry.autoconfigure.implementation.SpanDataMapp
 import com.microsoft.applicationinsights.agent.internal.configuration.Configuration.MatchType;
 import com.microsoft.applicationinsights.agent.internal.configuration.Configuration.SamplingOverride;
 import com.microsoft.applicationinsights.agent.internal.configuration.Configuration.SamplingOverrideAttribute;
+import com.microsoft.applicationinsights.agent.internal.configuration.Configuration.SamplingTelemetryType;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.semconv.UrlAttributes;
@@ -34,21 +35,31 @@ public class SamplingOverrides {
 
   @Nullable
   public AiFixedPercentageSampler getOverride(Attributes attributes) {
+    return getOverride(attributes, false);
+  }
+
+  @Nullable
+  AiFixedPercentageSampler getOverride(Attributes attributes, boolean inProc) {
     LazyHttpUrl lazyHttpUrl = new LazyHttpUrl(attributes);
     LazyHttpTarget lazyHttpTarget = new LazyHttpTarget(attributes);
-    for (MatcherGroup matcherGroups : matcherGroups) {
-      if (matcherGroups.matches(attributes, lazyHttpUrl, lazyHttpTarget)) {
-        return matcherGroups.getSampler();
+    for (MatcherGroup group : matcherGroups) {
+      if (group.inProcOnly && !inProc) {
+        continue;
+      }
+      if (group.matches(attributes, lazyHttpUrl, lazyHttpTarget)) {
+        return group.getSampler();
       }
     }
     return null;
   }
 
   private static class MatcherGroup {
+    private final boolean inProcOnly;
     private final List<TempPredicate> predicates;
     private final AiFixedPercentageSampler sampler;
 
     private MatcherGroup(SamplingOverride override) {
+      inProcOnly = override.telemetryType == SamplingTelemetryType.DEPENDENCY_INPROC;
       predicates = new ArrayList<>();
       for (SamplingOverrideAttribute attribute : override.attributes) {
         TempPredicate predicate = toPredicate(attribute);
